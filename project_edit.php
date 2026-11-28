@@ -176,12 +176,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       <span>Staff Portal</span>
     </a>
 
-    <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-bs-toggle="collapse"
-      data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation"
-      style="right: 15px; top: 10px;">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
     <div class="navbar-nav flex-row ms-auto align-items-center gap-2">
       <span class="text-white-50 small d-none d-sm-inline">
         Logged in as: <strong class="text-white"><?= htmlspecialchars($full_name) ?></strong>
@@ -194,6 +188,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <i class="bi bi-box-arrow-right"></i>
         <span>Sign out</span>
       </a>
+      <button class="navbar-toggler d-md-none collapsed ms-1" type="button" data-bs-toggle="collapse"
+        data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
     </div>
   </header>
 

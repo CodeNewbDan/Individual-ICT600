@@ -136,12 +136,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       <span>Staff Portal</span>
     </a>
 
-    <button class="navbar-toggler position-absolute d-md-none collapsed" type="button" data-bs-toggle="collapse"
-      data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation"
-      style="right: 15px; top: 10px;">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
     <div class="navbar-nav flex-row ms-auto align-items-center gap-2">
       <span class="text-white-50 small d-none d-sm-inline">
         Logged in as: <strong class="text-white"><?= htmlspecialchars($full_name) ?></strong>
@@ -154,6 +148,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <i class="bi bi-box-arrow-right"></i>
         <span>Sign out</span>
       </a>
+      <button class="navbar-toggler d-md-none collapsed ms-1" type="button" data-bs-toggle="collapse"
+        data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
     </div>
   </header>
 
@@ -272,23 +270,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     <div class="col-md-6">
                       <div class="form-floating">
                         <select class="form-select" id="category_id" name="category_id" required>
-                          <option value="" disabled <?= empty($category_id) ? 'selected' : '' ?>>-- Select a Category --</option>
+                          <option value="" disabled <?= empty($category_id) ? 'selected' : '' ?>>-- Select a Category --
+                          </option>
                           <?php foreach ($categories as $cat): ?>
                             <?php
                             $cId = (int) $cat['category_id'];
                             $cDesc = trim($cat['description'] ?? '');
                             ?>
-                            <option value="<?= $cId ?>"
-                              data-description="<?= htmlspecialchars($cDesc) ?>"
-                              title="<?= htmlspecialchars($cDesc) ?>"
-                              <?= ($category_id == $cId) ? 'selected' : '' ?>>
+                            <option value="<?= $cId ?>" data-description="<?= htmlspecialchars($cDesc) ?>"
+                              title="<?= htmlspecialchars($cDesc) ?>" <?= ($category_id == $cId) ? 'selected' : '' ?>>
                               <?= htmlspecialchars($cat['category_name']) ?>
                             </option>
                           <?php endforeach; ?>
                         </select>
                         <label for="category_id">Category *</label>
                       </div>
-                      <div id="categoryHelperText" class="form-text small text-muted">Select a category to see what it represents.</div>
+                      <div id="categoryHelperText" class="form-text small text-muted">Select a category to see what it
+                        represents.</div>
                     </div>
 
                     <!-- Status Dropdown (Exact ENUM Values) -->
@@ -374,11 +372,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                       ?>
                       <li class="list-group-item py-2 px-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                          <span class="badge bg-<?= htmlspecialchars($badge['color']) ?> <?= htmlspecialchars($badge['text_class']) ?> px-2 py-1">
+                          <span
+                            class="badge bg-<?= htmlspecialchars($badge['color']) ?> <?= htmlspecialchars($badge['text_class']) ?> px-2 py-1">
                             <i class="bi bi-tag-fill me-1 small"></i>
                             <?= htmlspecialchars($cat["category_name"]) ?>
                           </span>
-                          <span class="badge bg-light text-muted border">#<?= htmlspecialchars($cat["category_id"]) ?></span>
+                          <span
+                            class="badge bg-light text-muted border">#<?= htmlspecialchars($cat["category_id"]) ?></span>
                         </div>
                         <?php if ($cDesc !== ''): ?>
                           <div class="text-muted" style="font-size: 0.78rem;"><?= htmlspecialchars($cDesc) ?></div>
