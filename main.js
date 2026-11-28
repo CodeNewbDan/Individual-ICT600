@@ -2,11 +2,14 @@
  * main.js - Client-Side Scripts for Staff Portal
  * 1. Dual-layer validation for Staff Registration (register.php)
  * 2. Real-time Live Search for Dashboard Projects Table (dashboard.php)
+ * 3. Bootstrap Tooltips & Dynamic Category Description Helper
  */
 
 document.addEventListener("DOMContentLoaded", () => {
   initRegistrationValidation();
   initLiveSearch();
+  initTooltips();
+  initCategoryHelper();
 });
 
 // ==========================================
@@ -210,4 +213,38 @@ function initLiveSearch() {
       noMatchRow.style.display = "none";
     }
   });
+}
+
+// ==========================================
+// 3. BOOTSTRAP TOOLTIPS (dashboard.php, etc.)
+// ==========================================
+function initTooltips() {
+  if (typeof bootstrap === "undefined" || !bootstrap.Tooltip) return;
+  const tooltipTriggers = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+  tooltipTriggers.forEach((el) => {
+    new bootstrap.Tooltip(el);
+  });
+}
+
+// ==========================================
+// 4. CATEGORY DESCRIPTION HELPER (project_create.php / project_edit.php)
+// ==========================================
+function initCategoryHelper() {
+  const selectEl = document.getElementById("category_id");
+  const helperEl = document.getElementById("categoryHelperText");
+  if (!selectEl || !helperEl) return;
+
+  function updateHelper() {
+    const selected = selectEl.options[selectEl.selectedIndex];
+    if (!selected || !selected.value) {
+      helperEl.textContent = "Select a category to see what it represents.";
+      return;
+    }
+
+    const desc = (selected.dataset.description || "").trim();
+    helperEl.textContent = desc !== "" ? desc : "No description available for this category.";
+  }
+
+  selectEl.addEventListener("change", updateHelper);
+  updateHelper();
 }

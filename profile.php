@@ -393,7 +393,7 @@ $true_email = $_SESSION["email"] ?? "Email";
           <ul class="nav flex-column">
             <li class="nav-item px-3 py-2 small text-muted">
               <div><strong class="text-dark">@<?= htmlspecialchars($current_username) ?></strong></div>
-              <div class="text-truncate"><?= htmlspecialchars($current_email) ?></div>
+              <div class="text-truncate"><?= htmlspecialchars($true_email) ?></div>
             </li>
             <li class="nav-item mt-2">
               <a class="nav-link text-danger d-flex align-items-center gap-2" href="logout.php">
@@ -585,7 +585,7 @@ $true_email = $_SESSION["email"] ?? "Email";
                       <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
                       <input type="text"
                         class="form-control <?= in_array('Full name is required.', $profile_errors) ? 'is-invalid' : '' ?>"
-                        id="full_name" name="full_name" value="<?= htmlspecialchars($current_full_name) ?? '' ?>"
+                        id="full_name" name="full_name" value="<?= htmlspecialchars($current_full_name ?? '') ?>"
                         required>
                     </div>
                   </div>

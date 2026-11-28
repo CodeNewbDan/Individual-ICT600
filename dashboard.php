@@ -27,12 +27,13 @@ $flash_success = $_SESSION["flash_success"] ?? "";
 $flash_error = $_SESSION["flash_error"] ?? "";
 unset($_SESSION["flash_success"], $_SESSION["flash_error"]);
 
-// Fetch projects belonging to this staff member with category name
+// Fetch projects belonging to this staff member with category details
 $projects = [];
 try {
-  $stmt = $conn->prepare("SELECT p.project_id, p.staff_id, p.category_id, p.title, p.project_description, p.status, p.created_at, c.category_name 
+  $stmt = $conn->prepare("SELECT p.project_id, p.staff_id, p.category_id, p.title, p.project_description, p.status, p.created_at, 
+                                 c.category_name, c.category_color, c.description AS category_description 
                            FROM project p 
-                           LEFT JOIN category c ON p.category_id = c.category_id 
+                           INNER JOIN category c ON p.category_id = c.category_id 
                            WHERE p.staff_id = ? 
                            ORDER BY p.created_at DESC");
   $stmt->execute([$staff_id]);
@@ -332,9 +333,16 @@ try {
                         <strong class="text-dark"><?= htmlspecialchars($project["title"]) ?></strong>
                       </td>
                       <td>
-                        <span class="badge badge-sky px-2 py-1">
+                        <?php
+                        $badge = getCategoryBadgeClasses($project["category_color"] ?? "secondary");
+                        $cat_name = $project["category_name"] ?? (!empty($project["category_id"]) ? 'Cat #' . $project["category_id"] : 'Uncategorized');
+                        $cat_desc = trim($project["category_description"] ?? '');
+                        ?>
+                        <span class="badge bg-<?= htmlspecialchars($badge['color']) ?> <?= htmlspecialchars($badge['text_class']) ?> px-2 py-1"
+                          data-bs-toggle="tooltip" data-bs-placement="top"
+                          title="<?= htmlspecialchars($cat_desc !== '' ? $cat_desc : $cat_name) ?>">
                           <i class="bi bi-tag-fill me-1 small"></i>
-                          <?= htmlspecialchars($project["category_name"] ?? (!empty($project["category_id"]) ? 'Cat #' . $project["category_id"] : 'Uncategorized')) ?>
+                          <?= htmlspecialchars($cat_name) ?>
                         </span>
                       </td>
                       <td class="text-muted small text-truncate" style="max-width: 230px;"

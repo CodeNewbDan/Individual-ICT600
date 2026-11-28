@@ -22,8 +22,8 @@ A full-stack web application designed for staff to manage projects, track action
   * **Staff Profile Hub:** View account details and activity metrics, update profile name/email, change password, or permanently delete account with safe cascading data cleanup
 
 * **Interactive Project CRUD**
-  * **CREATE:** Dynamic category combobox allows staff to pick existing categories or create new ones on the fly
-  * **READ:** Responsive dashboard featuring project metrics, status badges, and subtask counters
+  * **CREATE:** Dynamic category dropdown (`<select>`) populated from database with color badges and category descriptions
+  * **READ:** Responsive dashboard featuring project metrics, status badges, color-coded category badges with tooltips, and subtask counters
   * **UPDATE:** Secure editing strictly scoped to owner's `staff_id`
   * **DELETE:** Permanent deletion with JavaScript confirmation prompts
 
@@ -46,7 +46,7 @@ A full-stack web application designed for staff to manage projects, track action
 The relational database consists of 5 tables:
 
 * `STAFF(staff_id(PK), user_name, full_name, email, password, created_at)`
-* `CATEGORY(category_id(PK), category_name)`
+* `CATEGORY(category_id(PK), category_name, category_color, description)`
 * `PROJECT(project_id(PK), staff_id(FK), category_id(FK), title, project_description, status, created_at)`
 * `TASK(task_id(PK), project_id(FK), task_name, is_completed)`
 * `ACTIVITY_LOG(activity_id(PK), staff_id(FK), activity_notes, logged_at)`
@@ -72,7 +72,7 @@ Open the **XAMPP Control Panel** and click **Start** for both Apache and MySQL.
 ### Step 3: Create the Database
 1. Open phpMyAdmin: [http://localhost/phpmyadmin/](http://localhost/phpmyadmin/)
 2. Create a database named `my_db`.
-3. Import or execute your SQL schema table definitions for `staff`, `category`, `project`, `task`, and `activity_log`.
+3. Import [`schema.sql`](schema.sql) to create the `staff`, `category`, `project`, `task`, and `activity_log` tables along with sample categories.
 
 ### Step 4: Run the Application
 Open your browser and navigate to:

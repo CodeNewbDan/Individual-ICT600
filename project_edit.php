@@ -31,7 +31,8 @@ if (!$project_id) {
 
 // Fetch project record and ensure it belongs to the logged-in staff member
 try {
-  $stmt = $conn->prepare("SELECT p.project_id, p.staff_id, p.category_id, p.title, p.project_description, p.status, p.created_at, c.category_name 
+  $stmt = $conn->prepare("SELECT p.project_id, p.staff_id, p.category_id, p.title, p.project_description, p.status, p.created_at, 
+                                 c.category_name, c.category_color, c.description AS category_description 
                            FROM project p 
                            LEFT JOIN category c ON p.category_id = c.category_id 
                            WHERE p.project_id = ? AND p.staff_id = ? 
@@ -51,10 +52,10 @@ try {
   exit;
 }
 
-// Fetch available categories for datalist suggestions
+// Fetch available categories for dynamic dropdown
 $categories = [];
 try {
-  $catStmt = $conn->query("SELECT category_id, category_name FROM category ORDER BY category_name ASC");
+  $catStmt = $conn->query("SELECT category_id, category_name, category_color, description FROM category ORDER BY category_name ASC");
   $categories = $catStmt->fetchAll();
   $catStmt = null;
 } catch (PDOException $e) {
@@ -84,14 +85,14 @@ $task_pct = $total_tasks > 0 ? round(($done_tasks / $total_tasks) * 100) : 0;
 // Initialize form variables with existing database values
 $errors = [];
 $title = $project["title"];
-$category_name_input = $project["category_name"] ?? "";
+$category_id = (int) ($project["category_id"] ?? 0);
 $status = $project["status"];
 $project_description = $project["project_description"] ?? "";
 
 // Handle Form Submission (POST Request)
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   $title = trim(filter_input(INPUT_POST, 'title', FILTER_SANITIZE_SPECIAL_CHARS) ?? '');
-  $category_name_input = trim(filter_input(INPUT_POST, 'category_name_input', FILTER_SANITIZE_SPECIAL_CHARS) ?? '');
+  $category_id = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT) ?: 0;
   $status = trim($_POST['status'] ?? 'Pending');
   $project_description = trim($_POST['project_description'] ?? '');
 
@@ -102,12 +103,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $errors[] = "Project title must be between 3 and 150 characters.";
   }
 
-  if (empty($category_name_input)) {
-    $errors[] = "Category is required. Select an existing one or type a new one.";
-  } elseif (strlen($category_name_input) < 2 || strlen($category_name_input) > 50) {
-    $errors[] = "Category name must be between 2 and 50 characters.";
-  } elseif (!preg_match('/^[a-zA-Z0-9\s&_\/-]{2,50}$/', $category_name_input)) {
-    $errors[] = "Category name contains invalid characters. Use letters, numbers, spaces, and standard symbols (&, -, /).";
+  if ($category_id <= 0) {
+    $errors[] = "Please select a valid category.";
+  } else {
+    try {
+      $findCat = $conn->prepare("SELECT category_id FROM category WHERE category_id = ? LIMIT 1");
+      $findCat->execute([$category_id]);
+      if (!$findCat->fetch()) {
+        $errors[] = "Selected category does not exist.";
+      }
+      $findCat = null;
+    } catch (PDOException $e) {
+      $errors[] = "Failed to verify selected category: " . $e->getMessage();
+    }
   }
 
   $valid_statuses = ['Pending', 'In Progress', 'Completed'];
@@ -124,21 +132,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   // Process update if no errors
   if (empty($errors)) {
     try {
-      // Check if category exists or create new one on the fly
-      $findCat = $conn->prepare("SELECT category_id FROM category WHERE LOWER(category_name) = LOWER(?) LIMIT 1");
-      $findCat->execute([$category_name_input]);
-      $existingCat = $findCat->fetch();
-
-      if ($existingCat) {
-        $category_id = $existingCat['category_id'];
-      } else {
-        $createCat = $conn->prepare("INSERT INTO category (category_name) VALUES (?)");
-        $createCat->execute([$category_name_input]);
-        $category_id = $conn->lastInsertId();
-        $createCat = null;
-      }
-      $findCat = null;
-
       // Update project record (Strictly scoped by staff_id for security)
       $updateStmt = $conn->prepare("UPDATE project 
                                          SET category_id = ?, title = ?, project_description = ?, status = ? 
@@ -339,20 +332,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                   <!-- Category & Status Row -->
                   <div class="row g-3 mb-3">
 
-                    <!-- Category with Datalist Suggestions -->
+                    <!-- Category Dropdown -->
                     <div class="col-md-6">
                       <div class="form-floating">
-                        <input type="text" class="form-control" id="category_name_input" name="category_name_input"
-                          list="categoryList" placeholder="Type or select a category"
-                          value="<?= htmlspecialchars($category_name_input) ?>" required autocomplete="off">
-                        <label for="category_name_input">Category *</label>
-                        <datalist id="categoryList">
+                        <select class="form-select" id="category_id" name="category_id" required>
+                          <option value="" disabled <?= empty($category_id) ? 'selected' : '' ?>>-- Select a Category --</option>
                           <?php foreach ($categories as $cat): ?>
-                            <option value="<?= htmlspecialchars($cat['category_name']) ?>"></option>
+                            <?php
+                            $cId = (int) $cat['category_id'];
+                            $cDesc = trim($cat['description'] ?? '');
+                            ?>
+                            <option value="<?= $cId ?>"
+                              data-description="<?= htmlspecialchars($cDesc) ?>"
+                              title="<?= htmlspecialchars($cDesc) ?>"
+                              <?= ($category_id == $cId) ? 'selected' : '' ?>>
+                              <?= htmlspecialchars($cat['category_name']) ?>
+                            </option>
                           <?php endforeach; ?>
-                        </datalist>
+                        </select>
+                        <label for="category_id">Category *</label>
                       </div>
-                      <div class="form-text small">Select or type a new category.</div>
+                      <div id="categoryHelperText" class="form-text small text-muted">Select a category to see what it represents.</div>
                     </div>
 
                     <!-- Status Dropdown -->
@@ -527,9 +527,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
               <div class="card-body p-0">
                 <ul class="list-group list-group-flush small">
                   <?php foreach ($categories as $cat): ?>
-                    <li class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
-                      <span class="text-dark fw-semibold"><?= htmlspecialchars($cat["category_name"]) ?></span>
-                      <span class="badge bg-light text-muted border">#<?= htmlspecialchars($cat["category_id"]) ?></span>
+                    <?php
+                    $badge = getCategoryBadgeClasses($cat["category_color"] ?? "secondary");
+                    $cDesc = trim($cat["description"] ?? "");
+                    ?>
+                    <li class="list-group-item py-2 px-3">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="badge bg-<?= htmlspecialchars($badge['color']) ?> <?= htmlspecialchars($badge['text_class']) ?> px-2 py-1">
+                          <i class="bi bi-tag-fill me-1 small"></i>
+                          <?= htmlspecialchars($cat["category_name"]) ?>
+                        </span>
+                        <span class="badge bg-light text-muted border">#<?= htmlspecialchars($cat["category_id"]) ?></span>
+                      </div>
+                      <?php if ($cDesc !== ''): ?>
+                        <div class="text-muted" style="font-size: 0.78rem;"><?= htmlspecialchars($cDesc) ?></div>
+                      <?php endif; ?>
                     </li>
                   <?php endforeach; ?>
                 </ul>
@@ -546,6 +558,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
   <!-- Bootstrap 5 JavaScript Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="main.js?v=<?= time() ?>"></script>
 </body>
 
 </html>

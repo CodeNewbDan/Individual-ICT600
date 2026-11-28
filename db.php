@@ -25,3 +25,18 @@ try {
 
 // Automatically load the audit trail logger everywhere db.php is included
 require_once("logger.php");
+
+/**
+ * Validate a category Bootstrap color name against allowed contextual classes
+ * and return safe badge color and contrast text class.
+ */
+function getCategoryBadgeClasses(?string $rawColor): array
+{
+    $allowed = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark'];
+    $color = strtolower(trim($rawColor ?? 'secondary'));
+    if (!in_array($color, $allowed, true)) {
+        $color = 'secondary';
+    }
+    $textClass = in_array($color, ['warning', 'info', 'light'], true) ? 'text-dark' : '';
+    return ['color' => $color, 'text_class' => $textClass];
+}
